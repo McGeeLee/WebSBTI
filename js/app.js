@@ -98,6 +98,7 @@ const TYPE_IMAGES = {
   'OH-NO': './images/sbti_images/OH-NO.png',
   MONK: './images/sbti_images/MONK.png',
   SHIT: './images/sbti_images/SHIT.png',
+  ZZZZ: './images/sbti_images/ZZZZ.png',
   MALO: './images/sbti_images/MALO.png',
   'THIN-K': './images/sbti_images/THIN-K.png',
   SOLO: './images/sbti_images/SOLO.png',
@@ -214,8 +215,8 @@ function computeResult(answers) {
     return b.similarity - a.similarity;
   });
 
-  let bestNormal = rankedTypes[0];
-  let isDrunk = answers.drink_gate_q2 === 2;
+  const bestNormal = rankedTypes[0];
+  const isDrunk = answers.drink_gate_q2 === 2;
   let modeKicker = '你的主类型';
   let badge = '匹配度 ' + bestNormal.similarity + '% · 精准命中 ' + bestNormal.exact + '/15 维';
   let sub = '维度命中度较高，当前结果可视为你的第一人格画像。';
@@ -247,10 +248,7 @@ function computeResult(answers) {
     explanation: DIM_EXPLANATIONS[dim][levels[dim]]
   }));
 
-  let posterImage = TYPE_IMAGES[finalType.code] || '';
-  if (posterImage) {
-    posterImage = posterImage.replace('./image/', '/images/sbti_images/');
-  }
+  const posterImage = TYPE_IMAGES[finalType.code] || '';
 
   return {
     rawScores,
@@ -269,30 +267,163 @@ function computeResult(answers) {
   };
 }
 
-function getQueryParam(name) {
-  const params = new URLSearchParams(window.location.search);
-  return params.get(name);
+const ANSWERS_KEY = 'sbti_answers_v2';
+const SESSION_KEY = 'sbti_session_v2';
+
+function getStorage() {
+  try {
+    return window.localStorage;
+  } catch (_error) {
+    return null;
+  }
+}
+
+function readStorage(key, fallback) {
+  const storage = getStorage();
+  if (!storage) return fallback;
+
+  try {
+    const value = storage.getItem(key);
+    return value ? JSON.parse(value) : fallback;
+  } catch (_error) {
+    return fallback;
+  }
+}
+
+function writeStorage(key, value) {
+  const storage = getStorage();
+  if (!storage) return false;
+
+  try {
+    storage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (_error) {
+    return false;
+  }
+}
+
+function removeStorage(key) {
+  const storage = getStorage();
+  if (!storage) return;
+
+  try {
+    storage.removeItem(key);
+  } catch (_error) {
+    // Storage can be unavailable in strict privacy modes. The app still works in memory.
+  }
+}
+
+function sanitizeAnswers(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return {};
+
+  const validQuestions = [...questions, ...specialQuestions];
+  const validById = new Map(validQuestions.map(question => [question.id, question]));
+
+  return Object.entries(input).reduce((result, [questionId, rawValue]) => {
+    const question = validById.get(questionId);
+    const value = Number(rawValue);
+    if (question && question.options.some(option => option.value === value)) {
+      result[questionId] = value;
+    }
+    return result;
+  }, {});
+}
+
+function createQuestionOrder() {
+  const shuffled = shuffle(questions).map(question => question.id);
+  const insertAt = Math.floor(Math.random() * (shuffled.length + 1));
+  shuffled.splice(insertAt, 0, specialQuestions[0].id);
+  return shuffled;
+}
+
+function isValidQuestionOrder(order) {
+  if (!Array.isArray(order)) return false;
+  const expected = [...questions.map(question => question.id), specialQuestions[0].id];
+  return order.length === expected.length && new Set(order).size === expected.length && expected.every(id => order.includes(id));
+}
+
+function questionsFromOrder(order) {
+  const byId = new Map([...questions, specialQuestions[0]].map(question => [question.id, question]));
+  return order.map(id => byId.get(id)).filter(Boolean);
+}
+
+function getVisibleQuestions(order, answers) {
+  const visible = questionsFromOrder(order);
+  const gateIndex = visible.findIndex(question => question.id === specialQuestions[0].id);
+
+  if (gateIndex !== -1 && answers.drink_gate_q1 === 3) {
+    visible.splice(gateIndex + 1, 0, specialQuestions[1]);
+  }
+
+  return visible;
+}
+
+function createTestSession() {
+  return { version: 2, order: createQuestionOrder(), answers: {}, updatedAt: Date.now() };
+}
+
+function saveTestSession(order, answers) {
+  if (!isValidQuestionOrder(order)) return false;
+  const session = { version: 2, order: [...order], answers: sanitizeAnswers(answers), updatedAt: Date.now() };
+  return writeStorage(SESSION_KEY, session);
+}
+
+function getTestSession() {
+  const session = readStorage(SESSION_KEY, null);
+  if (!session || session.version !== 2 || !isValidQuestionOrder(session.order)) return null;
+  return { ...session, answers: sanitizeAnswers(session.answers) };
+}
+
+function getTestProgress() {
+  const session = getTestSession();
+  if (!session) return null;
+  const visible = getVisibleQuestions(session.order, session.answers);
+  return {
+    done: visible.filter(question => session.answers[question.id] !== undefined).length,
+    total: visible.length
+  };
+}
+
+function clearTestSession() {
+  removeStorage(SESSION_KEY);
+}
+
+function isTestComplete(order, answers) {
+  const cleanAnswers = sanitizeAnswers(answers);
+  const visible = getVisibleQuestions(order, cleanAnswers);
+  return visible.length > 0 && visible.every(question => cleanAnswers[question.id] !== undefined);
 }
 
 function saveAnswers(answers) {
-  localStorage.setItem('sbti_answers', JSON.stringify(answers));
+  return writeStorage(ANSWERS_KEY, sanitizeAnswers(answers));
 }
 
 function getAnswers() {
-  const stored = localStorage.getItem('sbti_answers');
-  return stored ? JSON.parse(stored) : {};
-}
-
-function saveResult(result) {
-  localStorage.setItem('sbti_result', JSON.stringify(result));
-}
-
-function getResult() {
-  const stored = localStorage.getItem('sbti_result');
-  return stored ? JSON.parse(stored) : null;
+  return sanitizeAnswers(readStorage(ANSWERS_KEY, {}));
 }
 
 function clearResult() {
-  localStorage.removeItem('sbti_answers');
-  localStorage.removeItem('sbti_result');
+  removeStorage(ANSWERS_KEY);
+  clearTestSession();
 }
+
+window.SBTI = Object.freeze({
+  dimensionMeta,
+  dimensionOrder,
+  questions,
+  specialQuestions,
+  typeLibrary: TYPE_LIBRARY,
+  typeImages: TYPE_IMAGES,
+  normalTypes: NORMAL_TYPES,
+  computeResult,
+  createTestSession,
+  getVisibleQuestions,
+  saveTestSession,
+  getTestSession,
+  getTestProgress,
+  clearTestSession,
+  isTestComplete,
+  saveAnswers,
+  getAnswers,
+  clearResult
+});

@@ -3,14 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="查看你的 SBTI 隐藏人格画像和十五维度分析。">
+  <meta name="theme-color" content="#edf5ee">
   <title>SBTI人格测试 - 结果</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <div class="shell result-shell">
-    <div class="result-wrap card">
+  <main class="shell result-shell">
+    <section class="result-wrap card" aria-labelledby="resultTitle">
+      <h1 class="sr-only" id="resultTitle">SBTI 人格测试结果</h1>
       <div class="poster-box" id="posterBox">
-        <img class="poster-image" id="posterImage" src="" alt="人格图片">
+        <img class="poster-image" id="posterImage" src="" alt="" decoding="async">
         <div class="poster-info">
           <div class="poster-caption" id="intro"></div>
           <div class="type-box">
@@ -39,76 +43,17 @@
       </div>
 
       <div class="result-actions">
-        <button class="btn-primary" onclick="savePoster()">保存人格图片</button>
+        <button class="btn-primary" id="saveButton" type="button">保存结果海报</button>
         <div class="btn-group">
-          <button class="btn-secondary" onclick="restartTest()">重新测试</button>
-          <button class="btn-secondary" onclick="backHome()">返回首页</button>
+          <button class="btn-secondary" id="restartButton" type="button">重新测试</button>
+          <button class="btn-secondary" id="homeButton" type="button">返回首页</button>
         </div>
       </div>
-    </div>
-  </div>
+    </section>
+  </main>
 
+  <noscript><p class="noscript">需要启用 JavaScript 才能查看测试结果。</p></noscript>
   <script src="js/app.js"></script>
-  <script>
-    function loadResult() {
-      const answers = getAnswers();
-      if (Object.keys(answers).length === 0) {
-        window.location.href = 'index.html';
-        return;
-      }
-
-      const result = computeResult(answers);
-      saveResult(result);
-
-      document.getElementById('posterImage').src = result.posterImage;
-      document.getElementById('intro').textContent = result.finalType.intro;
-      document.getElementById('modeKicker').textContent = result.modeKicker;
-      document.getElementById('typeName').textContent = result.finalType.code + '（' + result.finalType.cn + '）';
-      document.getElementById('sub').textContent = result.sub;
-      document.getElementById('badge').textContent = result.badge;
-      document.getElementById('desc').textContent = result.finalType.desc;
-      document.getElementById('funNote').textContent = result.funNote;
-
-      const dimList = document.getElementById('dimList');
-      dimList.innerHTML = '';
-      result.dimData.forEach(dim => {
-        const dimItem = document.createElement('div');
-        dimItem.className = 'dim-item';
-        dimItem.innerHTML = `
-          <div class="dim-item-top">
-            <span class="dim-item-name">${dim.name}</span>
-            <span class="dim-item-score">等级: ${dim.level} | 分数: ${dim.score}</span>
-          </div>
-          <p>${dim.explanation}</p>
-        `;
-        dimList.appendChild(dimItem);
-      });
-    }
-
-    function savePoster() {
-      const posterImage = document.getElementById('posterImage');
-      if (!posterImage.src) {
-        alert('暂无图片可保存');
-        return;
-      }
-
-      const link = document.createElement('a');
-      link.href = posterImage.src;
-      link.download = 'sbti_' + document.getElementById('typeName').textContent + '.png';
-      link.click();
-    }
-
-    function restartTest() {
-      clearResult();
-      window.location.href = 'test.html';
-    }
-
-    function backHome() {
-      clearResult();
-      window.location.href = 'index.html';
-    }
-
-    loadResult();
-  </script>
+  <script src="js/result.js"></script>
 </body>
 </html>

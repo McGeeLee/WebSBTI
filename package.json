@@ -1,0 +1,12 @@
+{
+  "name": "websbti",
+  "version": "1.1.0",
+  "private": true,
+  "description": "SBTI 娱乐向人格测试静态网页",
+  "scripts": {
+    "test": "node --check js/app.js && node --check js/index.js && node --check js/test.js && node --check js/result.js && node --test test/app.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

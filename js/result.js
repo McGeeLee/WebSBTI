@@ -1,0 +1,180 @@
+const answers = window.SBTI.getAnswers();
+const completeOrder = [...window.SBTI.questions.map(question => question.id), window.SBTI.specialQuestions[0].id];
+let currentResult = null;
+
+if (!window.SBTI.isTestComplete(completeOrder, answers)) {
+  window.location.replace('index.html');
+} else {
+  loadResult();
+}
+
+function createElement(tagName, className, text) {
+  const element = document.createElement(tagName);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function levelLabel(level) {
+  return { L: '偏低', M: '中等', H: '偏高' }[level] || level;
+}
+
+function loadResult() {
+  currentResult = window.SBTI.computeResult(answers);
+
+  const posterImage = document.getElementById('posterImage');
+  posterImage.src = currentResult.posterImage;
+  posterImage.alt = `${currentResult.finalType.code} ${currentResult.finalType.cn}人格插图`;
+  document.getElementById('intro').textContent = currentResult.finalType.intro;
+  document.getElementById('modeKicker').textContent = currentResult.modeKicker;
+  document.getElementById('typeName').textContent = `${currentResult.finalType.code}（${currentResult.finalType.cn}）`;
+  document.getElementById('sub').textContent = currentResult.sub;
+  document.getElementById('badge').textContent = currentResult.badge;
+  document.getElementById('desc').textContent = currentResult.finalType.desc;
+  document.getElementById('funNote').textContent = currentResult.funNote;
+
+  const dimList = document.getElementById('dimList');
+  const fragment = document.createDocumentFragment();
+
+  currentResult.dimData.forEach(dim => {
+    const item = createElement('article', 'dim-item');
+    const top = createElement('div', 'dim-item-top');
+    top.append(
+      createElement('span', 'dim-item-name', dim.name),
+      createElement('span', 'dim-item-score', `${dim.level} · ${levelLabel(dim.level)} · ${dim.score}/6`)
+    );
+    item.append(top, createElement('p', '', dim.explanation));
+    fragment.appendChild(item);
+  });
+
+  dimList.replaceChildren(fragment);
+}
+
+function roundedRect(context, x, y, width, height, radius) {
+  context.beginPath();
+  if (typeof context.roundRect === 'function') {
+    context.roundRect(x, y, width, height, radius);
+  } else {
+    context.moveTo(x + radius, y);
+    context.lineTo(x + width - radius, y);
+    context.quadraticCurveTo(x + width, y, x + width, y + radius);
+    context.lineTo(x + width, y + height - radius);
+    context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+    context.lineTo(x + radius, y + height);
+    context.quadraticCurveTo(x, y + height, x, y + height - radius);
+    context.lineTo(x, y + radius);
+    context.quadraticCurveTo(x, y, x + radius, y);
+    context.closePath();
+  }
+  context.fill();
+}
+
+function wrapText(context, text, x, y, maxWidth, lineHeight, maxLines) {
+  const characters = [...text];
+  let line = '';
+  let lineNumber = 0;
+
+  for (let index = 0; index < characters.length; index += 1) {
+    const testLine = line + characters[index];
+    if (context.measureText(testLine).width > maxWidth && line) {
+      context.fillText(line, x, y + lineNumber * lineHeight);
+      line = characters[index];
+      lineNumber += 1;
+      if (lineNumber === maxLines - 1) {
+        line += characters.slice(index + 1).join('');
+        while (context.measureText(`${line}…`).width > maxWidth && line.length > 1) line = line.slice(0, -1);
+        context.fillText(`${line}…`, x, y + lineNumber * lineHeight);
+        return;
+      }
+    } else {
+      line = testLine;
+    }
+  }
+
+  if (line) context.fillText(line, x, y + lineNumber * lineHeight);
+}
+
+async function createPosterBlob(result) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1440;
+  const context = canvas.getContext('2d');
+  const gradient = context.createLinearGradient(0, 0, 1080, 1440);
+  gradient.addColorStop(0, '#f7fbf7');
+  gradient.addColorStop(1, '#dfece1');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  context.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  roundedRect(context, 70, 70, 940, 1300, 48);
+
+  const image = new Image();
+  await new Promise((resolve, reject) => {
+    image.onload = resolve;
+    image.onerror = () => reject(new Error('人格插图加载失败'));
+    image.src = result.posterImage;
+  });
+
+  const imageBox = { x: 150, y: 150, width: 780, height: 760 };
+  const scale = Math.min(imageBox.width / image.naturalWidth, imageBox.height / image.naturalHeight);
+  const width = image.naturalWidth * scale;
+  const height = image.naturalHeight * scale;
+  context.drawImage(image, imageBox.x + (imageBox.width - width) / 2, imageBox.y + (imageBox.height - height) / 2, width, height);
+
+  context.fillStyle = '#5b7a62';
+  context.font = '600 28px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  context.fillText(result.modeKicker, 150, 980);
+
+  context.fillStyle = '#1b261d';
+  context.font = '800 70px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  context.fillText(`${result.finalType.code} · ${result.finalType.cn}`, 150, 1065);
+
+  context.fillStyle = '#526158';
+  context.font = '400 34px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  wrapText(context, result.finalType.intro, 150, 1130, 780, 48, 2);
+
+  context.fillStyle = '#edf5ee';
+  roundedRect(context, 150, 1230, 780, 74, 37);
+  context.fillStyle = '#3d5a42';
+  context.font = '600 25px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  context.fillText(result.badge, 185, 1277);
+
+  context.fillStyle = '#7a887f';
+  context.font = '400 20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  context.fillText('SBTI 人格测试 · 仅供娱乐，不构成心理学诊断', 150, 1340);
+
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('海报生成失败')), 'image/png');
+  });
+}
+
+document.getElementById('saveButton').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  button.textContent = '正在生成海报…';
+
+  try {
+    const blob = await createPosterBlob(currentResult);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `SBTI-${currentResult.finalType.code}.png`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (_error) {
+    window.alert('海报生成失败，请稍后重试。');
+  } finally {
+    button.disabled = false;
+    button.textContent = '保存结果海报';
+  }
+});
+
+document.getElementById('restartButton').addEventListener('click', () => {
+  window.SBTI.clearResult();
+  window.location.href = 'test.html';
+});
+
+document.getElementById('homeButton').addEventListener('click', () => {
+  window.SBTI.clearResult();
+  window.location.href = 'index.html';
+});
