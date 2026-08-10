@@ -4,12 +4,22 @@ import { getRequiredElement } from './dom';
 
 const startButton = getRequiredElement<HTMLButtonElement>('startButton');
 const resetButton = getRequiredElement<HTMLButtonElement>('resetButton');
-const progress = getTestProgress();
 
-if (progress && progress.done > 0) {
-  startButton.textContent = `继续上次测试（${progress.done}/${progress.total}）`;
-  resetButton.hidden = false;
+function syncTestProgress(): void {
+  const progress = getTestProgress();
+
+  if (progress && progress.done > 0) {
+    startButton.textContent = `继续上次测试（${progress.done}/${progress.total}）`;
+    resetButton.hidden = false;
+    return;
+  }
+
+  startButton.textContent = '发掘你的隐藏属性';
+  resetButton.hidden = true;
 }
+
+syncTestProgress();
+window.addEventListener('pageshow', syncTestProgress);
 
 startButton.addEventListener('click', () => {
   window.location.href = 'test.html';

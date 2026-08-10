@@ -172,6 +172,51 @@ async function createPosterBlob(result: ComputedResult): Promise<Blob> {
 }
 
 const saveButton = getRequiredElement<HTMLButtonElement>('saveButton');
+const saveButtonLabel = '分享或保存结果海报';
+let posterBlobPromise: Promise<Blob> | null = null;
+
+function getPosterBlob(): Promise<Blob> {
+  if (!currentResult) return Promise.reject(new Error('结果尚未生成'));
+
+  posterBlobPromise ??= createPosterBlob(currentResult).catch(error => {
+    posterBlobPromise = null;
+    throw error;
+  });
+  return posterBlobPromise;
+}
+
+function downloadPoster(file: File): void {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = file.name;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
+function canSharePoster(file: File): boolean {
+  if (typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') return false;
+
+  try {
+    return navigator.canShare({ files: [file] }) && navigator.userActivation?.isActive !== false;
+  } catch (_error) {
+    return false;
+  }
+}
+
+function preparePosterWhenIdle(): void {
+  const prepare = () => {
+    void getPosterBlob().catch(() => undefined);
+  };
+
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(prepare, { timeout: 2_000 });
+  } else {
+    window.setTimeout(prepare, 300);
+  }
+}
+
+if (currentResult) preparePosterWhenIdle();
 
 saveButton.addEventListener('click', async () => {
   const button = saveButton;
@@ -180,18 +225,28 @@ saveButton.addEventListener('click', async () => {
   button.textContent = '正在生成海报…';
 
   try {
-    const blob = await createPosterBlob(currentResult);
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `SBTI-${currentResult.finalType.code}.png`;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const blob = await getPosterBlob();
+    const file = new File([blob], `SBTI-${currentResult.finalType.code}.png`, { type: 'image/png' });
+
+    if (canSharePoster(file)) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: `我的 SBTI 人格：${currentResult.finalType.code}`,
+          text: '这是我的 SBTI 隐藏人格画像。'
+        });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+      }
+    }
+
+    downloadPoster(file);
   } catch (_error) {
     window.alert('海报生成失败，请稍后重试。');
   } finally {
     button.disabled = false;
-    button.textContent = '保存结果海报';
+    button.textContent = saveButtonLabel;
   }
 });
 
