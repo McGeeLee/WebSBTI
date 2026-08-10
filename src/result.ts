@@ -1,42 +1,49 @@
-const answers = window.SBTI.getAnswers();
-const completeOrder = [...window.SBTI.questions.map(question => question.id), window.SBTI.specialQuestions[0].id];
-let currentResult = null;
+import './style.css';
+import {
+  clearResult,
+  computeResult,
+  getAnswers,
+  isTestComplete,
+  questions,
+  specialQuestions,
+  type ComputedResult,
+  type Level
+} from './app';
+import { createElement, getRequiredElement } from './dom';
 
-if (!window.SBTI.isTestComplete(completeOrder, answers)) {
+const answers = getAnswers();
+const completeOrder = [...questions.map(question => question.id), specialQuestions[0].id];
+let currentResult: ComputedResult | null = null;
+
+if (!isTestComplete(completeOrder, answers)) {
   window.location.replace('index.html');
 } else {
   loadResult();
 }
 
-function createElement(tagName, className, text) {
-  const element = document.createElement(tagName);
-  if (className) element.className = className;
-  if (text !== undefined) element.textContent = text;
-  return element;
-}
-
-function levelLabel(level) {
+function levelLabel(level: Level): string {
   return { L: '偏低', M: '中等', H: '偏高' }[level] || level;
 }
 
-function loadResult() {
-  currentResult = window.SBTI.computeResult(answers);
+function loadResult(): void {
+  const result = computeResult(answers);
+  currentResult = result;
 
-  const posterImage = document.getElementById('posterImage');
-  posterImage.src = currentResult.posterImage;
-  posterImage.alt = `${currentResult.finalType.code} ${currentResult.finalType.cn}人格插图`;
-  document.getElementById('intro').textContent = currentResult.finalType.intro;
-  document.getElementById('modeKicker').textContent = currentResult.modeKicker;
-  document.getElementById('typeName').textContent = `${currentResult.finalType.code}（${currentResult.finalType.cn}）`;
-  document.getElementById('sub').textContent = currentResult.sub;
-  document.getElementById('badge').textContent = currentResult.badge;
-  document.getElementById('desc').textContent = currentResult.finalType.desc;
-  document.getElementById('funNote').textContent = currentResult.funNote;
+  const posterImage = getRequiredElement<HTMLImageElement>('posterImage');
+  posterImage.src = result.posterImage;
+  posterImage.alt = `${result.finalType.code} ${result.finalType.cn}人格插图`;
+  getRequiredElement('intro').textContent = result.finalType.intro;
+  getRequiredElement('modeKicker').textContent = result.modeKicker;
+  getRequiredElement('typeName').textContent = `${result.finalType.code}（${result.finalType.cn}）`;
+  getRequiredElement('sub').textContent = result.sub;
+  getRequiredElement('badge').textContent = result.badge;
+  getRequiredElement('desc').textContent = result.finalType.desc;
+  getRequiredElement('funNote').textContent = result.funNote;
 
-  const dimList = document.getElementById('dimList');
+  const dimList = getRequiredElement<HTMLDivElement>('dimList');
   const fragment = document.createDocumentFragment();
 
-  currentResult.dimData.forEach(dim => {
+  result.dimData.forEach(dim => {
     const item = createElement('article', 'dim-item');
     const top = createElement('div', 'dim-item-top');
     top.append(
@@ -50,7 +57,14 @@ function loadResult() {
   dimList.replaceChildren(fragment);
 }
 
-function roundedRect(context, x, y, width, height, radius) {
+function roundedRect(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number
+): void {
   context.beginPath();
   if (typeof context.roundRect === 'function') {
     context.roundRect(x, y, width, height, radius);
@@ -69,7 +83,15 @@ function roundedRect(context, x, y, width, height, radius) {
   context.fill();
 }
 
-function wrapText(context, text, x, y, maxWidth, lineHeight, maxLines) {
+function wrapText(
+  context: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  lineHeight: number,
+  maxLines: number
+): void {
   const characters = [...text];
   let line = '';
   let lineNumber = 0;
@@ -94,11 +116,12 @@ function wrapText(context, text, x, y, maxWidth, lineHeight, maxLines) {
   if (line) context.fillText(line, x, y + lineNumber * lineHeight);
 }
 
-async function createPosterBlob(result) {
+async function createPosterBlob(result: ComputedResult): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
   canvas.height = 1440;
   const context = canvas.getContext('2d');
+  if (!context) throw new Error('浏览器不支持 Canvas 2D');
   const gradient = context.createLinearGradient(0, 0, 1080, 1440);
   gradient.addColorStop(0, '#f7fbf7');
   gradient.addColorStop(1, '#dfece1');
@@ -109,8 +132,8 @@ async function createPosterBlob(result) {
   roundedRect(context, 70, 70, 940, 1300, 48);
 
   const image = new Image();
-  await new Promise((resolve, reject) => {
-    image.onload = resolve;
+  await new Promise<void>((resolve, reject) => {
+    image.onload = () => resolve();
     image.onerror = () => reject(new Error('人格插图加载失败'));
     image.src = result.posterImage;
   });
@@ -143,13 +166,16 @@ async function createPosterBlob(result) {
   context.font = '400 20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
   context.fillText('SBTI 人格测试 · 仅供娱乐，不构成心理学诊断', 150, 1340);
 
-  return new Promise((resolve, reject) => {
+  return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('海报生成失败')), 'image/png');
   });
 }
 
-document.getElementById('saveButton').addEventListener('click', async event => {
-  const button = event.currentTarget;
+const saveButton = getRequiredElement<HTMLButtonElement>('saveButton');
+
+saveButton.addEventListener('click', async () => {
+  const button = saveButton;
+  if (!currentResult) return;
   button.disabled = true;
   button.textContent = '正在生成海报…';
 
@@ -169,12 +195,12 @@ document.getElementById('saveButton').addEventListener('click', async event => {
   }
 });
 
-document.getElementById('restartButton').addEventListener('click', () => {
-  window.SBTI.clearResult();
+getRequiredElement<HTMLButtonElement>('restartButton').addEventListener('click', () => {
+  clearResult();
   window.location.href = 'test.html';
 });
 
-document.getElementById('homeButton').addEventListener('click', () => {
-  window.SBTI.clearResult();
+getRequiredElement<HTMLButtonElement>('homeButton').addEventListener('click', () => {
+  clearResult();
   window.location.href = 'index.html';
 });

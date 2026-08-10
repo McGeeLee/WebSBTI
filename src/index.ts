@@ -1,6 +1,10 @@
-const startButton = document.getElementById('startButton');
-const resetButton = document.getElementById('resetButton');
-const progress = window.SBTI.getTestProgress();
+import './style.css';
+import { clearResult, getTestProgress } from './app';
+import { getRequiredElement } from './dom';
+
+const startButton = getRequiredElement<HTMLButtonElement>('startButton');
+const resetButton = getRequiredElement<HTMLButtonElement>('resetButton');
+const progress = getTestProgress();
 
 if (progress && progress.done > 0) {
   startButton.textContent = `继续上次测试（${progress.done}/${progress.total}）`;
@@ -12,6 +16,6 @@ startButton.addEventListener('click', () => {
 });
 
 resetButton.addEventListener('click', () => {
-  window.SBTI.clearResult();
+  clearResult();
   window.location.href = 'test.html';
 });

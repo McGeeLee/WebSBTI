@@ -1,20 +1,33 @@
-const questionList = document.getElementById('questionList');
-const progressElement = document.getElementById('progress');
-const progressBar = document.getElementById('progressBar');
-const progressText = document.getElementById('progressText');
-const hint = document.getElementById('hint');
-const submitButton = document.getElementById('submitButton');
-const backButton = document.getElementById('backButton');
+import './style.css';
+import {
+  clearTestSession,
+  createTestSession,
+  getTestSession,
+  getVisibleQuestions,
+  isTestComplete,
+  saveAnswers,
+  saveTestSession,
+  type Question
+} from './app';
+import { createElement, getRequiredElement } from './dom';
 
-const savedSession = window.SBTI.getTestSession();
-const testSession = savedSession || window.SBTI.createTestSession();
+const questionList = getRequiredElement<HTMLDivElement>('questionList');
+const progressElement = getRequiredElement<HTMLDivElement>('progress');
+const progressBar = getRequiredElement<HTMLDivElement>('progressBar');
+const progressText = getRequiredElement<HTMLDivElement>('progressText');
+const hint = getRequiredElement<HTMLDivElement>('hint');
+const submitButton = getRequiredElement<HTMLButtonElement>('submitButton');
+const backButton = getRequiredElement<HTMLButtonElement>('backButton');
+
+const savedSession = getTestSession();
+const testSession = savedSession || createTestSession();
 let answers = { ...testSession.answers };
 
-function getVisibleQuestions() {
-  return window.SBTI.getVisibleQuestions(testSession.order, answers);
+function getCurrentQuestions(): Question[] {
+  return getVisibleQuestions(testSession.order, answers);
 }
 
-function updateProgress(visibleQuestions) {
+function updateProgress(visibleQuestions: Question[]): void {
   const done = visibleQuestions.filter(question => answers[question.id] !== undefined).length;
   const total = visibleQuestions.length;
   const percent = total > 0 ? (done / total) * 100 : 0;
@@ -30,15 +43,8 @@ function updateProgress(visibleQuestions) {
     : `已自动保存进度，还剩 ${total - done} 题。`;
 }
 
-function createElement(tagName, className, text) {
-  const element = document.createElement(tagName);
-  if (className) element.className = className;
-  if (text !== undefined) element.textContent = text;
-  return element;
-}
-
-function renderQuestions() {
-  const visibleQuestions = getVisibleQuestions();
+function renderQuestions(): void {
+  const visibleQuestions = getCurrentQuestions();
   const fragment = document.createDocumentFragment();
   questionList.replaceChildren();
 
@@ -80,14 +86,14 @@ function renderQuestions() {
   updateProgress(visibleQuestions);
 }
 
-function selectOption(questionId, value) {
+function selectOption(questionId: string, value: number): void {
   answers = { ...answers, [questionId]: value };
 
   if (questionId === 'drink_gate_q1' && value !== 3) {
     delete answers.drink_gate_q2;
   }
 
-  window.SBTI.saveTestSession(testSession.order, answers);
+  saveTestSession(testSession.order, answers);
 
   if (questionId === 'drink_gate_q1') {
     renderQuestions();
@@ -96,38 +102,39 @@ function selectOption(questionId, value) {
 
   const section = questionList.querySelector(`[data-question-id="${questionId}"]`);
   section?.querySelectorAll('.option').forEach(label => {
-    const input = label.querySelector('input');
+    const input = label.querySelector<HTMLInputElement>('input');
+    if (!input) return;
     const selected = Number(input.value) === value;
     input.checked = selected;
     label.classList.toggle('selected', selected);
   });
-  updateProgress(getVisibleQuestions());
+  updateProgress(getCurrentQuestions());
 }
 
-function focusFirstUnanswered() {
-  const unanswered = getVisibleQuestions().find(question => answers[question.id] === undefined);
+function focusFirstUnanswered(): void {
+  const unanswered = getCurrentQuestions().find(question => answers[question.id] === undefined);
   if (!unanswered) return;
 
   const section = questionList.querySelector(`[data-question-id="${unanswered.id}"]`);
   section?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  section?.querySelector('input')?.focus({ preventScroll: true });
+  section?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
 }
 
 submitButton.addEventListener('click', () => {
-  if (!window.SBTI.isTestComplete(testSession.order, answers)) {
+  if (!isTestComplete(testSession.order, answers)) {
     focusFirstUnanswered();
     return;
   }
 
-  window.SBTI.saveAnswers(answers);
-  window.SBTI.clearTestSession();
+  saveAnswers(answers);
+  clearTestSession();
   window.location.href = 'result.html';
 });
 
 backButton.addEventListener('click', () => {
-  window.SBTI.saveTestSession(testSession.order, answers);
+  saveTestSession(testSession.order, answers);
   window.location.href = 'index.html';
 });
 
-window.SBTI.saveTestSession(testSession.order, answers);
+saveTestSession(testSession.order, answers);
 renderQuestions();

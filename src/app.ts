@@ -1,4 +1,56 @@
-const dimensionMeta = {
+export type DimensionKey = 'S1' | 'S2' | 'S3' | 'E1' | 'E2' | 'E3' | 'A1' | 'A2' | 'A3' | 'Ac1' | 'Ac2' | 'Ac3' | 'So1' | 'So2' | 'So3';
+export type Level = 'L' | 'M' | 'H';
+export type Answers = Record<string, number>;
+
+export interface QuestionOption {
+  label: string;
+  value: number;
+}
+
+export interface CoreQuestion {
+  id: string;
+  dim: DimensionKey;
+  text: string;
+  options: QuestionOption[];
+  special?: false;
+}
+
+export interface SpecialQuestion {
+  id: string;
+  special: true;
+  kind: 'drink_gate' | 'drink_trigger';
+  text: string;
+  options: QuestionOption[];
+}
+
+export type Question = CoreQuestion | SpecialQuestion;
+
+export interface Personality {
+  code: string;
+  cn: string;
+  intro: string;
+  desc: string;
+}
+
+interface PersonalityPattern {
+  code: string;
+  pattern: string;
+}
+
+export interface RankedPersonality extends PersonalityPattern, Personality {
+  distance: number;
+  exact: number;
+  similarity: number;
+}
+
+export interface TestSession {
+  version: 2;
+  order: string[];
+  answers: Answers;
+  updatedAt: number;
+}
+
+export const dimensionMeta: Record<DimensionKey, { name: string; model: string }> = {
   S1: { name: 'S1 自尊自信', model: '自我模型' },
   S2: { name: 'S2 自我清晰度', model: '自我模型' },
   S3: { name: 'S3 核心价值', model: '自我模型' },
@@ -16,7 +68,7 @@ const dimensionMeta = {
   So3: { name: 'So3 表达与真实度', model: '社交模型' }
 };
 
-const questions = [
+export const questions: CoreQuestion[] = [
   { id: 'q1', dim: 'S1', text: '我不仅是屌丝，我还是joker,我还是咸鱼，这辈子没谈过一场恋爱，胆怯又自卑，我的青春就是一场又一场的意淫，每一天幻想着我也能有一个女孩子和我一起压马路，一起逛街，一起玩，现实却是爆了父母金币，读了个烂学校，混日子之后找班上，没有理想，没有目标，没有能力的三无人员，每次看到你能在网上开屌丝的玩笑，我都想哭，我就是地底下的老鼠，透过下水井的缝隙，窥探地上的各种美好，每一次看到这种都是对我心灵的一次伤害，对我生存空间的一次压缩，求求哥们给我们这种小丑一点活路吧，我真的不想在白天把枕巾哭湿一大片', options: [{ label: '我哭了。。', value: 1 }, { label: '这是什么。。', value: 2 }, { label: '这不是我！', value: 3 }] },
   { id: 'q2', dim: 'S1', text: '我不够好，周围的人都比我优秀', options: [{ label: '确实', value: 1 }, { label: '有时', value: 2 }, { label: '不是', value: 3 }] },
   { id: 'q3', dim: 'S2', text: '我很清楚真正的自己是什么样的', options: [{ label: '不认同', value: 1 }, { label: '中立', value: 2 }, { label: '认同', value: 3 }] },
@@ -49,12 +101,12 @@ const questions = [
   { id: 'q30', dim: 'So3', text: '我在不同人面前会表现出不一样的自己', options: [{ label: '不认同', value: 1 }, { label: '中立', value: 2 }, { label: '认同', value: 3 }] }
 ];
 
-const specialQuestions = [
+export const specialQuestions: SpecialQuestion[] = [
   { id: 'drink_gate_q1', special: true, kind: 'drink_gate', text: '您平时有什么爱好？', options: [{ label: '吃喝拉撒', value: 1 }, { label: '艺术爱好', value: 2 }, { label: '饮酒', value: 3 }, { label: '健身', value: 4 }] },
   { id: 'drink_gate_q2', special: true, kind: 'drink_trigger', text: '您对饮酒的态度是？', options: [{ label: '小酌怡情，喝不了太多。', value: 1 }, { label: '我习惯将白酒灌在保温杯，当白开水喝，酒精令我信服。', value: 2 }] }
 ];
 
-const TYPE_LIBRARY = {
+export const typeLibrary: Record<string, Personality> = {
   CTRL: { code: 'CTRL', cn: '拿捏者', intro: '怎么样，被我拿捏了吧？', desc: '恭喜您，您测出了全中国最为罕见的人格，您是宇宙熵增定律的天然反抗者！全世界所谓成功人士里，99.99%都是您的拙劣模仿者。CTRL人格，是行走的人形自走任务管理器，普通人眼中的"规则"，在您这里只是出厂的基础参数设置；凡人所谓的"计划"，对您而言不过是心血来潮的随手涂鸦。拥有一个CTRL朋友意味着什么？意味着你的人生导航系统会变得更加精准、高效。因为CTRL最会拿捏了。CTRL会在你人生列车即将脱轨的前一秒，用一个"Ctrl+S"帮你硬核存档，再用一套无法拒绝的逻辑把你强行拽回正轨。他们是你混乱生活最后的备份盘，是宇宙崩塌前唯一还亮着的那个重启键。' },
   'ATM-er': { code: 'ATM-er', cn: '送钱者', intro: '你以为我很有钱吗？', desc: '恭喜您，您竟然测出了这个世界上最稀有的的人格。您或将成为金融界的未解之谜——是的，ATM-er不一定真的"送钱"，但可能永远在"支付"。支付时间、支付精力、支付耐心、支付一个本该安宁的夜晚。因此像一部老旧但坚固的ATM机，插进去的是别人的焦虑和麻烦，吐出来的是"没事，有我"的安心保证。您的人生就是一场盛大的、无人喝彩的单人付账秀。您竟用磐石般的可靠，承受了瀑布般的索取，偶尔夜深人静才会对着账单——可能是精神上的——发出一声叹息：我这该死的、无处安放的责任心啊。' },
   'Dior-s': { code: 'Dior-s', cn: '屌丝', intro: '等着我屌丝逆袭。', desc: '恭喜！您并非屌丝，您是犬儒主义先贤第欧根尼失散多年的精神传人，因为屌丝的全称是 Diogenes" Original Realist - sage。Dior-s人格，是对当代消费主义陷阱和成功学PUA最彻底的蔑视。他们不是"不求上进"，而是早已看穿一切"上进"的尽头不过是更高级的牢房。屌丝有着大智慧。当别人在追逐风口，被时代的巨浪拍得七荤八素时，Dior-s早已在自己的精神木桶里晒着太阳，达到了"人桶合一"的至高境界。他们信奉的不是空话，是经过亿万次实践检验的物理法则与生物本能：一、躺着比站着舒服；二、饭点到了就得干饭。' },
@@ -84,37 +136,37 @@ const TYPE_LIBRARY = {
   HHHH: { code: 'HHHH', cn: '兜底者', intro: '系统强制兜底，请接受现实。', desc: '您的测试结果触发了系统强制兜底机制。这意味着您的答题模式与标准人格库中的任何一种都有太大差异。这是好事！HHHH人格是为您这样的人准备的——那些不愿意被任何标签定义的人。那些在人群中独树一帜，拒绝被归类的人。' }
 };
 
-const TYPE_IMAGES = {
-  CTRL: './images/sbti_images/CTRL.png',
-  BOSS: './images/sbti_images/BOSS.png',
-  'ATM-er': './images/sbti_images/ATM-er.png',
-  'Dior-s': './images/sbti_images/Dior-s.jpg',
-  'THAN-K': './images/sbti_images/THAN-K.png',
-  GOGO: './images/sbti_images/GOGO.png',
-  SEXY: './images/sbti_images/SEXY.png',
-  OJBK: './images/sbti_images/OJBK.png',
-  'JOKE-R': './images/sbti_images/JOKE-R.jpg',
-  POOR: './images/sbti_images/POOR.png',
-  'OH-NO': './images/sbti_images/OH-NO.png',
-  MONK: './images/sbti_images/MONK.png',
-  SHIT: './images/sbti_images/SHIT.png',
-  ZZZZ: './images/sbti_images/ZZZZ.png',
-  MALO: './images/sbti_images/MALO.png',
-  'THIN-K': './images/sbti_images/THIN-K.png',
-  SOLO: './images/sbti_images/SOLO.png',
-  'LOVE-R': './images/sbti_images/LOVE-R.png',
-  'WOC!': './images/sbti_images/WOC.png',
-  DRUNK: './images/sbti_images/DRUNK.png',
-  IMFW: './images/sbti_images/IMFW.png',
-  'MUM': './images/sbti_images/MUM.png',
-  'FAKE': './images/sbti_images/FAKE.png',
-  IMSB: './images/sbti_images/IMSB.png',
-  FUCK: './images/sbti_images/FUCK.png',
-  DEAD: './images/sbti_images/DEAD.png',
-  HHHH: './images/sbti_images/HHHH.png'
+export const typeImages: Record<string, string> = {
+  CTRL: '/images/sbti_images/CTRL.png',
+  BOSS: '/images/sbti_images/BOSS.png',
+  'ATM-er': '/images/sbti_images/ATM-er.png',
+  'Dior-s': '/images/sbti_images/Dior-s.jpg',
+  'THAN-K': '/images/sbti_images/THAN-K.png',
+  GOGO: '/images/sbti_images/GOGO.png',
+  SEXY: '/images/sbti_images/SEXY.png',
+  OJBK: '/images/sbti_images/OJBK.png',
+  'JOKE-R': '/images/sbti_images/JOKE-R.jpg',
+  POOR: '/images/sbti_images/POOR.png',
+  'OH-NO': '/images/sbti_images/OH-NO.png',
+  MONK: '/images/sbti_images/MONK.png',
+  SHIT: '/images/sbti_images/SHIT.png',
+  ZZZZ: '/images/sbti_images/ZZZZ.png',
+  MALO: '/images/sbti_images/MALO.png',
+  'THIN-K': '/images/sbti_images/THIN-K.png',
+  SOLO: '/images/sbti_images/SOLO.png',
+  'LOVE-R': '/images/sbti_images/LOVE-R.png',
+  'WOC!': '/images/sbti_images/WOC.png',
+  DRUNK: '/images/sbti_images/DRUNK.png',
+  IMFW: '/images/sbti_images/IMFW.png',
+  MUM: '/images/sbti_images/MUM.png',
+  FAKE: '/images/sbti_images/FAKE.png',
+  IMSB: '/images/sbti_images/IMSB.png',
+  FUCK: '/images/sbti_images/FUCK.png',
+  DEAD: '/images/sbti_images/DEAD.png',
+  HHHH: '/images/sbti_images/HHHH.png'
 };
 
-const NORMAL_TYPES = [
+export const normalTypes: PersonalityPattern[] = [
   { code: 'CTRL', pattern: 'HHH-HMH-MHH-HHH-MHM' },
   { code: 'ATM-er', pattern: 'HHH-HHM-HHH-HMH-MHL' },
   { code: 'Dior-s', pattern: 'MHM-MMH-MHM-HMH-LHL' },
@@ -142,7 +194,7 @@ const NORMAL_TYPES = [
   { code: 'IMFW', pattern: 'LLH-LHL-LML-LLL-MLL' }
 ];
 
-const DIM_EXPLANATIONS = {
+const DIM_EXPLANATIONS: Record<DimensionKey, Record<Level, string>> = {
   S1: { L: '对自己下手比别人还狠，夸你两句你都想先验明真伪。', M: '自信值随天气波动，顺风能飞，逆风先缩。', H: '心里对自己大致有数，不太会被路人一句话打散。' },
   S2: { L: '内心频道雪花较多，常在"我是谁"里循环缓存。', M: '平时还能认出自己，偶尔也会被情绪临时换号。', H: '对自己的脾气、欲望和底线都算门儿清。' },
   S3: { L: '更在意舒服和安全，没必要天天给人生开冲刺模式。', M: '想上进，也想躺会儿，价值排序经常内部开会。', H: '很容易被目标、成长或某种重要信念推着往前。' },
@@ -160,14 +212,14 @@ const DIM_EXPLANATIONS = {
   So3: { L: '表达更直接，心里有啥基本不爱绕。', M: '会看气氛说话，真实和体面通常各留一点。', H: '对不同场景的自我切换更熟练，真实感会分层发放。' }
 };
 
-const dimensionOrder = ['S1', 'S2', 'S3', 'E1', 'E2', 'E3', 'A1', 'A2', 'A3', 'Ac1', 'Ac2', 'Ac3', 'So1', 'So2', 'So3'];
+export const dimensionOrder: DimensionKey[] = ['S1', 'S2', 'S3', 'E1', 'E2', 'E3', 'A1', 'A2', 'A3', 'Ac1', 'Ac2', 'Ac3', 'So1', 'So2', 'So3'];
 
-function letterToNumber(letter) {
-  return { L: 1, M: 2, H: 3 }[letter];
+function letterToNumber(letter: string): number {
+  return { L: 1, M: 2, H: 3 }[letter as Level] ?? 0;
 }
 
-function shuffle(array) {
-  const arr = [].concat(array);
+function shuffle<T>(array: readonly T[]): T[] {
+  const arr = [...array];
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
@@ -175,27 +227,21 @@ function shuffle(array) {
   return arr;
 }
 
-function computeResult(answers) {
-  const rawScores = {};
-  const levels = {};
-
-  Object.keys(dimensionMeta).forEach(key => {
-    rawScores[key] = 0;
-  });
+export function computeResult(answers: Answers) {
+  const rawScores = Object.fromEntries(dimensionOrder.map(key => [key, 0])) as Record<DimensionKey, number>;
+  const levels = {} as Record<DimensionKey, Level>;
 
   questions.forEach(q => {
     rawScores[q.dim] += Number(answers[q.id] || 0);
   });
 
-  Object.entries(rawScores).forEach(entry => {
-    const dim = entry[0];
-    const score = entry[1];
-    levels[dim] = score <= 3 ? 'L' : score === 4 ? 'M' : 'H';
+  Object.entries(rawScores).forEach(([dim, score]) => {
+    levels[dim as DimensionKey] = score <= 3 ? 'L' : score === 4 ? 'M' : 'H';
   });
 
   const finalLevels = dimensionOrder.map(dim => letterToNumber(levels[dim]));
 
-  const rankedTypes = NORMAL_TYPES.map(type => {
+  const rankedTypes: RankedPersonality[] = normalTypes.map(type => {
     const patternArray = type.pattern.replace(/-/g, '').split('').map(letterToNumber);
     let distance = 0;
     let exact = 0;
@@ -208,7 +254,7 @@ function computeResult(answers) {
 
     const similarity = Math.max(0, Math.round(100 * (1 - distance / 30)));
 
-    return { ...type, ...TYPE_LIBRARY[type.code], distance, exact, similarity };
+    return { ...type, ...typeLibrary[type.code], distance, exact, similarity } as RankedPersonality;
   }).sort((a, b) => {
     if (a.distance !== b.distance) return a.distance - b.distance;
     if (b.exact !== a.exact) return b.exact - a.exact;
@@ -221,18 +267,18 @@ function computeResult(answers) {
   let badge = '匹配度 ' + bestNormal.similarity + '% · 精准命中 ' + bestNormal.exact + '/15 维';
   let sub = '维度命中度较高，当前结果可视为你的第一人格画像。';
   let special = false;
-  let secondaryType = null;
-  let finalType;
+  let secondaryType: RankedPersonality | null = null;
+  let finalType: Personality | RankedPersonality;
 
   if (isDrunk) {
-    finalType = TYPE_LIBRARY.DRUNK;
+    finalType = typeLibrary.DRUNK;
     secondaryType = bestNormal;
     modeKicker = '隐藏人格已激活';
     badge = '匹配度 100% · 酒精异常因子已接管';
     sub = '乙醇亲和性过强，系统已直接跳过常规人格审判。';
     special = true;
   } else if (bestNormal.similarity < 60) {
-    finalType = TYPE_LIBRARY.HHHH;
+    finalType = typeLibrary.HHHH;
     modeKicker = '系统强制兜底';
     badge = '标准人格库最高匹配仅 ' + bestNormal.similarity + '%';
     sub = '标准人格库对你的脑回路集体罢工了，于是系统把你强制分配给了 HHHH。';
@@ -248,7 +294,7 @@ function computeResult(answers) {
     explanation: DIM_EXPLANATIONS[dim][levels[dim]]
   }));
 
-  const posterImage = TYPE_IMAGES[finalType.code] || '';
+  const posterImage = typeImages[finalType.code] || '';
 
   return {
     rawScores,
@@ -267,30 +313,32 @@ function computeResult(answers) {
   };
 }
 
+export type ComputedResult = ReturnType<typeof computeResult>;
+
 const ANSWERS_KEY = 'sbti_answers_v2';
 const SESSION_KEY = 'sbti_session_v2';
 
-function getStorage() {
+function getStorage(): Storage | null {
   try {
-    return window.localStorage;
+    return globalThis.localStorage;
   } catch (_error) {
     return null;
   }
 }
 
-function readStorage(key, fallback) {
+function readStorage<T>(key: string, fallback: T): T {
   const storage = getStorage();
   if (!storage) return fallback;
 
   try {
     const value = storage.getItem(key);
-    return value ? JSON.parse(value) : fallback;
+    return value ? JSON.parse(value) as T : fallback;
   } catch (_error) {
     return fallback;
   }
 }
 
-function writeStorage(key, value) {
+function writeStorage(key: string, value: unknown): boolean {
   const storage = getStorage();
   if (!storage) return false;
 
@@ -302,7 +350,7 @@ function writeStorage(key, value) {
   }
 }
 
-function removeStorage(key) {
+function removeStorage(key: string): void {
   const storage = getStorage();
   if (!storage) return;
 
@@ -313,13 +361,13 @@ function removeStorage(key) {
   }
 }
 
-function sanitizeAnswers(input) {
+function sanitizeAnswers(input: unknown): Answers {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return {};
 
   const validQuestions = [...questions, ...specialQuestions];
   const validById = new Map(validQuestions.map(question => [question.id, question]));
 
-  return Object.entries(input).reduce((result, [questionId, rawValue]) => {
+  return Object.entries(input as Record<string, unknown>).reduce<Answers>((result, [questionId, rawValue]) => {
     const question = validById.get(questionId);
     const value = Number(rawValue);
     if (question && question.options.some(option => option.value === value)) {
@@ -329,25 +377,25 @@ function sanitizeAnswers(input) {
   }, {});
 }
 
-function createQuestionOrder() {
+function createQuestionOrder(): string[] {
   const shuffled = shuffle(questions).map(question => question.id);
   const insertAt = Math.floor(Math.random() * (shuffled.length + 1));
   shuffled.splice(insertAt, 0, specialQuestions[0].id);
   return shuffled;
 }
 
-function isValidQuestionOrder(order) {
+function isValidQuestionOrder(order: unknown): order is string[] {
   if (!Array.isArray(order)) return false;
   const expected = [...questions.map(question => question.id), specialQuestions[0].id];
   return order.length === expected.length && new Set(order).size === expected.length && expected.every(id => order.includes(id));
 }
 
-function questionsFromOrder(order) {
-  const byId = new Map([...questions, specialQuestions[0]].map(question => [question.id, question]));
-  return order.map(id => byId.get(id)).filter(Boolean);
+function questionsFromOrder(order: string[]): Question[] {
+  const byId = new Map<string, Question>([...questions, specialQuestions[0]].map(question => [question.id, question]));
+  return order.map(id => byId.get(id)).filter((question): question is Question => Boolean(question));
 }
 
-function getVisibleQuestions(order, answers) {
+export function getVisibleQuestions(order: string[], answers: Answers): Question[] {
   const visible = questionsFromOrder(order);
   const gateIndex = visible.findIndex(question => question.id === specialQuestions[0].id);
 
@@ -358,23 +406,28 @@ function getVisibleQuestions(order, answers) {
   return visible;
 }
 
-function createTestSession() {
+export function createTestSession(): TestSession {
   return { version: 2, order: createQuestionOrder(), answers: {}, updatedAt: Date.now() };
 }
 
-function saveTestSession(order, answers) {
+export function saveTestSession(order: string[], answers: Answers): boolean {
   if (!isValidQuestionOrder(order)) return false;
   const session = { version: 2, order: [...order], answers: sanitizeAnswers(answers), updatedAt: Date.now() };
   return writeStorage(SESSION_KEY, session);
 }
 
-function getTestSession() {
-  const session = readStorage(SESSION_KEY, null);
+export function getTestSession(): TestSession | null {
+  const session = readStorage<Partial<TestSession> | null>(SESSION_KEY, null);
   if (!session || session.version !== 2 || !isValidQuestionOrder(session.order)) return null;
-  return { ...session, answers: sanitizeAnswers(session.answers) };
+  return {
+    version: 2,
+    order: session.order,
+    answers: sanitizeAnswers(session.answers),
+    updatedAt: typeof session.updatedAt === 'number' ? session.updatedAt : Date.now()
+  };
 }
 
-function getTestProgress() {
+export function getTestProgress(): { done: number; total: number } | null {
   const session = getTestSession();
   if (!session) return null;
   const visible = getVisibleQuestions(session.order, session.answers);
@@ -384,46 +437,25 @@ function getTestProgress() {
   };
 }
 
-function clearTestSession() {
+export function clearTestSession(): void {
   removeStorage(SESSION_KEY);
 }
 
-function isTestComplete(order, answers) {
+export function isTestComplete(order: string[], answers: Answers): boolean {
   const cleanAnswers = sanitizeAnswers(answers);
   const visible = getVisibleQuestions(order, cleanAnswers);
   return visible.length > 0 && visible.every(question => cleanAnswers[question.id] !== undefined);
 }
 
-function saveAnswers(answers) {
+export function saveAnswers(answers: Answers): boolean {
   return writeStorage(ANSWERS_KEY, sanitizeAnswers(answers));
 }
 
-function getAnswers() {
+export function getAnswers(): Answers {
   return sanitizeAnswers(readStorage(ANSWERS_KEY, {}));
 }
 
-function clearResult() {
+export function clearResult(): void {
   removeStorage(ANSWERS_KEY);
   clearTestSession();
 }
-
-window.SBTI = Object.freeze({
-  dimensionMeta,
-  dimensionOrder,
-  questions,
-  specialQuestions,
-  typeLibrary: TYPE_LIBRARY,
-  typeImages: TYPE_IMAGES,
-  normalTypes: NORMAL_TYPES,
-  computeResult,
-  createTestSession,
-  getVisibleQuestions,
-  saveTestSession,
-  getTestSession,
-  getTestProgress,
-  clearTestSession,
-  isTestComplete,
-  saveAnswers,
-  getAnswers,
-  clearResult
-});

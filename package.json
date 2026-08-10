@@ -2,11 +2,25 @@
   "name": "websbti",
   "version": "1.1.0",
   "private": true,
+  "type": "module",
   "description": "SBTI 娱乐向人格测试静态网页",
   "scripts": {
-    "test": "node --check js/app.js && node --check js/index.js && node --check js/test.js && node --check js/result.js && node --test test/app.test.js"
+    "dev": "vite",
+    "build": "npm run check && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run typecheck && npm test"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=24.19.0"
+  },
+  "packageManager": "npm@11.17.0",
+  "devDependencies": {
+    "@types/node": "^24.13.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.2.1",
+    "vitest": "^4.1.10"
   }
 }
