@@ -5,16 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="完成 SBTI 人格测试，探索十五个隐藏人格维度。">
   <meta name="theme-color" content="#f7f0e4">
-  <script>
-    (() => {
-      try {
-        const saved = localStorage.getItem('mcgeelee-theme');
-        const theme = saved === 'light' || saved === 'dark' ? saved : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        document.documentElement.dataset.theme = theme;
-        document.documentElement.style.colorScheme = theme;
-      } catch (_) {}
-    })();
-  </script>
+  <script src="/theme-init.js"></script>
   <title>SBTI人格测试 - 测试页</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
