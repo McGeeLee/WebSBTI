@@ -1,6 +1,9 @@
 import './style.css';
 import { clearResult, getTestProgress } from './app';
 import { getRequiredElement } from './dom';
+import { initTheme } from './theme';
+
+initTheme();
 
 const startButton = getRequiredElement<HTMLButtonElement>('startButton');
 const resetButton = getRequiredElement<HTMLButtonElement>('resetButton');

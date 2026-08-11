@@ -10,6 +10,9 @@ import {
   type Question
 } from './app';
 import { createElement, getRequiredElement } from './dom';
+import { initTheme } from './theme';
+
+initTheme();
 
 const questionList = getRequiredElement<HTMLDivElement>('questionList');
 const progressElement = getRequiredElement<HTMLDivElement>('progress');

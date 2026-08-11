@@ -4,7 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="查看你的 SBTI 隐藏人格画像和十五维度分析。">
-  <meta name="theme-color" content="#edf5ee">
+  <meta name="theme-color" content="#f7f0e4">
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('mcgeelee-theme');
+        const theme = saved === 'light' || saved === 'dark' ? saved : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+      } catch (_) {}
+    })();
+  </script>
   <title>SBTI人格测试 - 结果</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>

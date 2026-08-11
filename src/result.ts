@@ -10,6 +10,9 @@ import {
   type Level
 } from './app';
 import { createElement, getRequiredElement } from './dom';
+import { initTheme } from './theme';
+
+initTheme();
 
 const answers = getAnswers();
 const completeOrder = [...questions.map(question => question.id), specialQuestions[0].id];
